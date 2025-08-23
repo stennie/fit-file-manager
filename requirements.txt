@@ -1,0 +1,16 @@
+# FIT File Manager - Python Requirements
+# Dependencies for reading, analyzing, and modifying Garmin FIT files
+
+# Core FIT file parsing library
+fitparse==1.2.0
+
+# CRC checksum calculation for FIT file integrity
+crcmod==1.7
+
+# Standard library dependencies (no explicit installation needed):
+# - struct (binary data manipulation)
+# - pathlib (file system paths) 
+# - json (JSON data handling)
+# - argparse (command-line argument parsing)
+# - sys (system-specific parameters)
+# - typing (type hints)
