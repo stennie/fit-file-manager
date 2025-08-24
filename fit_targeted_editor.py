@@ -168,6 +168,11 @@ class TargetedFITEditor:
                         current_product = field.value
                 
                 if current_manufacturer is not None and current_product is not None:
+                    # Check if this is already the target configuration
+                    if current_manufacturer == new_manufacturer and current_product == new_product:
+                        print(f"  ⚠️  This file already has target configuration (manufacturer={new_manufacturer}, product={new_product})")
+                        continue
+                    
                     pattern = struct.pack('<HH', current_manufacturer, current_product)
                     if pattern not in [p[0] for p in patterns_to_find]:
                         patterns_to_find.append((pattern, f"manufacturer={current_manufacturer}, product={current_product}"))
@@ -175,53 +180,58 @@ class TargetedFITEditor:
             replacement = struct.pack('<HH', new_manufacturer, new_product)
             print(f"\nSearching for patterns to replace with manufacturer={new_manufacturer}, product={new_product}")
             
-            # Look for the file_id message pattern
-            # In FIT files, file_id is usually one of the first messages
+            if not patterns_to_find:
+                print("ℹ️  No modifications needed - file is already in target format")
+                print(f"File already has manufacturer={new_manufacturer}, product={new_product}")
+                
+                # Copy the file as-is since it's already in the target format
+                with open(output_path, 'wb') as f:
+                    f.write(original_data)
+                
+                return True
+            
+            print(f"Found {len(patterns_to_find)} patterns to search for:")
+            for i, (pattern, desc) in enumerate(patterns_to_find):
+                print(f"  Pattern {i+1}: {desc} -> {pattern.hex()}")
+            
+            # Improved pattern search - search the entire file more systematically
             header_size = 14
-            search_start = header_size
-            search_end = min(header_size + 1000, len(modified_data) - 10)  # Search first 1KB after header
+            found_modifications = 0
             
-            print(f"Searching for file_id pattern in bytes {search_start}-{search_end}")
-            
-            # Search for any of the patterns we found
-            pos = search_start
-            found_file_id = False
+            # Search for patterns throughout the file (not just in specific ranges)
             for pattern, pattern_desc in patterns_to_find:
-                pos = search_start
-                while pos <= search_end - 4:
+                print(f"\nSearching for pattern: {pattern_desc}")
+                
+                # Search the entire file for this pattern
+                pos = header_size
+                pattern_found_count = 0
+                
+                while pos <= len(modified_data) - 4:
                     if modified_data[pos:pos+4] == pattern:
-                        print(f"Found file_id pattern ({pattern_desc}) at byte {pos}")
+                        print(f"Found pattern ({pattern_desc}) at byte {pos}")
                         modified_data[pos:pos+4] = replacement
-                        found_file_id = True
-                        break
-                    pos += 1
-                if found_file_id:
-                    break
+                        pattern_found_count += 1
+                        found_modifications += 1
+                        
+                        # Skip ahead to avoid overlapping replacements
+                        pos += 4
+                    else:
+                        pos += 1
+                
+                print(f"Found and replaced {pattern_found_count} occurrences of pattern: {pattern_desc}")
             
-            # Look for device_info message pattern (usually appears later in the file)
-            device_info_start = header_size + 200  # Start search after likely file_id location
-            device_info_end = min(header_size + 2000, len(modified_data) - 10)
+            found_file_id = found_modifications > 0
+            found_device_info = found_modifications > 1  # Assume at least 2 if both file_id and device_info were found
             
-            print(f"Searching for device_info pattern in bytes {device_info_start}-{device_info_end}")
-            
-            # Search for any of the patterns we found in device_info area
-            pos = device_info_start
-            found_device_info = False
-            for pattern, pattern_desc in patterns_to_find:
-                pos = device_info_start
-                while pos <= device_info_end - 4:
-                    if modified_data[pos:pos+4] == pattern:
-                        print(f"Found device_info pattern ({pattern_desc}) at byte {pos}")
-                        modified_data[pos:pos+4] = replacement
-                        found_device_info = True
-                        break
-                    pos += 1
-                if found_device_info:
-                    break
-            
-            if not found_file_id and not found_device_info:
-                print("Could not find manufacturer/product patterns to modify")
+            if found_modifications == 0:
+                print("❌ Could not find any manufacturer/product patterns to modify")
+                print("This could mean:")
+                print("  - The file format is not supported")
+                print("  - The file has already been modified with the same target device")
+                print("  - The file structure is different than expected")
                 return False
+            
+            print(f"✅ Successfully found and replaced {found_modifications} patterns")
             
             # Update the file CRC
             print("Updating file CRC...")
