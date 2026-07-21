@@ -18,7 +18,7 @@ This toolkit was developed based on the [Garmin FIT SDK documentation](https://d
 
 - ✅ **Binary-level FIT file modification** with precise targeting
 - ✅ **CRC checksum validation and correction** 
-- ✅ **Comprehensive Garmin device database** (200+ devices)
+- ✅ **Comprehensive Garmin device database** (600+ devices)
 - ✅ **Universal device conversion** - Zwift↔Garmin and Garmin↔Garmin
 - ✅ **Command-line interface** with multiple operation modes
 - ✅ **Interactive device selection** for ease of use
@@ -104,7 +104,7 @@ fit-file-manager/
 ├── fit_targeted_editor.py        # Core binary editing logic
 ├── analyze_fit.py                # FIT file content analyzer
 ├── demo.py                       # Demonstration script
-├── garmin_devices.json           # Comprehensive device database (200+ devices)
+├── garmin_devices.json           # Comprehensive device database (600+ devices)
 ├── requirements.txt              # Python package dependencies
 ├── 2025-08-22-10-02-37_original.fit  # Example Zwift FIT file
 └── README.md                     # This file
@@ -112,7 +112,7 @@ fit-file-manager/
 
 ## Device Database
 
-The `garmin_devices.json` file contains 200+ Garmin devices organized by category:
+The `garmin_devices.json` file contains 600+ Garmin devices organized by category:
 
 - **Running**: Forerunner series, running watches
 - **Cycling**: Edge series, cycling computers  
